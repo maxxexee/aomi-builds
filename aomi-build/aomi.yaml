@@ -1,0 +1,4 @@
+# yaml-language-server: $schema=aomi.schema.json
+project:
+  publisher: maxxexee
+packages: [packages/mandate]

@@ -45,6 +45,24 @@ flowchart LR
 - Fail closed. Unknown program, missing transfer, unresolved token account, frozen vault, missing policy: all block.
 - The same pattern covers two chains and two mechanisms: an Anchor program on Solana and a Plutus script on Cardano, joined by Aomi and MCP. R3nzo adds a third gate on EVM flows: an AML preflight and commit review around the agent.
 
+## Aomi Build package
+
+The Mandate build is published as an Aomi Build package with SDK 8:
+`maxxexee/mandate` 0.1.0 (release 1, live, unlisted, text-only). It declares
+the Mandate program IDL on Solana, allows staging only the `spend` instruction,
+and adds a skill that checks the policy before staging. The Node gate in
+`projects/mandate/aomi` remains the commit screener in this repo.
+
+```bash
+cd aomi-build
+aomi build doctor   # ok
+aomi build test     # mandate 0 passed, 0 failed
+```
+
+Publishing needs `AOMI_BUILDER_KEY` and `AOMI_BUILD_URL=https://staging.aomi.build`
+in a local `.env` (gitignored) or the shell. See
+[docs/02-local-testing.md](docs/02-local-testing.md).
+
 ## Repository layout
 
 ```
@@ -56,6 +74,7 @@ aomi-builds/
     03-other-repos.md       other repos that fit Aomi, and why
     04-hackathon.md         pitch, demo script, submission checklist
     05-aomi-primer.md       Aomi surfaces used here
+  aomi-build/               Aomi Build project (SDK 8): maxxexee/mandate package
   projects/
     mandate/                Solana program, Rust client, and the Aomi gate
       aomi/                 NEW: gate package (Node ESM, tests, demo, live adapter)
@@ -156,12 +175,29 @@ PASS: 0x0330070fd38ec3bb94f58fa55d40368271e9e54a -> BLOCK risk=85
 
 Screenshots of the Mandate and Glasswing test runs are in `assets/proof-mandate.png` and `assets/proof-glasswing.png`. The architecture diagram is `assets/architecture.svg`. R3nzo's dashboard screenshots are in `projects/r3nzo/docs/assets/`.
 
+Aomi Build:
+
+```text
+$ aomi build doctor
+ok
+
+$ aomi build test
+mandate  0 passed, 0 failed
+0.1.0 · built with build-core 8.0.0 · text-only · needs engine ^2.0
+
+$ aomi build publish --promote
+published maxxexee/mandate 0.1.0 (release 1) · live 1
+built with build-core 8.0.0 · text-only · needs engine ^2.0
+listing: unlisted
+```
+
 ## What is proven and what is not
 
 Proven with commands in this repo:
 
 - Mandate gate: address extraction from Aomi `execute_svm` requests, policy mirroring, fail-closed behavior, `mandate.spend` instruction encoding, all unit tested.
 - R3nzo guard: sanctions matching and API security unit tested; MCP server and guard block a sanctioned transfer at preflight in this copy.
+- Aomi Build: `maxxexee/mandate` 0.1.0 passed `aomi build doctor`, `aomi build test`, and `aomi build publish --promote` to staging on 2026-12-22.
 - Glasswing bridge: policy mirroring, HTTP client routes, MCP tool surface and tool listing over stdio, all unit tested or smoke tested.
 
 Not yet proven:
@@ -170,6 +206,7 @@ Not yet proven:
 - A live Glasswing payment from the bridge. The hosted Cardano app was checked on 2026-12-22 and returned "Not Connected", so live reads and `pay_demo` could not run.
 - The original Mandate Rust tests and the original Glasswing Aiken tests were not rerun in this session. Their commands are in the local testing guide.
 - R3nzo `demo` and `prove:commit` were not rerun in this copy because they need a live Aomi guest session, which is rate-limited per IP.
+- The Aomi Build package is text-only: a skill plus the Mandate IDL and `spend` call. It has no Wasm tools and no fixtures, and it is unlisted until Aomi verifies it. Glasswing (Cardano) and R3nzo (Node MCP) are not packaged for Aomi Build.
 
 ## Docs
 

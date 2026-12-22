@@ -201,7 +201,45 @@ Aomi's guest sign-in is rate-limited per IP. The guard caches the bearer in
 `AOMI_BASE_URL`, `AOMI_SENDER`, `AOMI_CHAIN_ID`, or `AOMI_AGENT` if needed.
 The full guard options are in `projects/r3nzo/aomi-guard/README.md`.
 
-## 4. Full repo check
+## 4. Aomi Build package
+
+The Mandate build is also an Aomi Build package with SDK 8 (`aomi-build/`).
+
+```bash
+npm install -g @aomi-labs/cli@latest
+aomi --version
+cd aomi-build
+aomi build doctor   # ok
+aomi build test     # mandate 0 passed, 0 failed
+```
+
+The package is text-only: a skill, the Mandate IDL, and a `calls` entry that
+allows only `spend` with `agent: $wallet`. It has no Rust Wasm tools and no
+fixtures, so `aomi build test` checks the bundle only.
+
+To publish (needs a builder key from `https://staging.aomi.build` under Keys):
+
+```bash
+export AOMI_BUILDER_KEY="aomi_key_..."
+export AOMI_BUILD_URL=https://staging.aomi.build
+cd aomi-build
+aomi build whoami
+aomi build publish --promote
+```
+
+Never commit the key. The repo `.env` is gitignored. Observed on 2026-12-22:
+
+```text
+published maxxexee/mandate 0.1.0 (release 1) · live 1
+built with build-core 8.0.0 · text-only · needs engine ^2.0
+listing: unlisted
+```
+
+To turn it on in Chat, create an activation code with
+`aomi build codes create mandate` and activate it in the Library. A new package
+stays unlisted until Aomi verifies it.
+
+## 5. Full repo check
 
 From the repo root:
 
@@ -209,6 +247,7 @@ From the repo root:
 (cd projects/mandate/aomi && npm test && node demo.mjs > /dev/null)
 (cd projects/glasswing-cardano/aomi && npm test && node demo.mjs > /dev/null)
 (cd projects/r3nzo && npm test)
+(cd aomi-build && aomi build doctor && aomi build test)
 ```
 
 ## Troubleshooting
@@ -221,3 +260,5 @@ From the repo root:
 | `SKIPPED` in live Glasswing demo | API not reachable or hosted app offline | Start the local control server and set `GLASSWING_API_URL` |
 | Aomi live run returns HTTP 429 | Anonymous guest sign-in is rate-limited per IP | Wait, use a cached guest token, or use wallet sign-in or a project key |
 | `tsc: command not found` in R3nzo | `mcp-server` dependencies were not installed | Run `npm install` in `projects/r3nzo/mcp-server` before `npm run build` |
+| `AOMI_BUILDER_KEY` missing when publishing | Key not exported in the shell | Export it or load the gitignored `.env`; never commit it |
+| `aomi build publish` reports `version_exists` | The version is already published | Bump `package.version` in `aomi-build/packages/mandate/aomi.yaml` |

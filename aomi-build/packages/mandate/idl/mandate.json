@@ -1,0 +1,873 @@
+{
+  "accounts": [
+    {
+      "discriminator": [
+        113,
+        216,
+        98,
+        159,
+        185,
+        63,
+        55,
+        18
+      ],
+      "name": "Mandate"
+    }
+  ],
+  "address": "9izrkU3aCb3KxAcfzErm91GCSnyFEsqTkQHgKWb4hTYN",
+  "constants": [
+    {
+      "docs": [
+        "Seed prefix for the mandate PDA, derived per (owner, agent) pair."
+      ],
+      "name": "MANDATE_SEED",
+      "type": "bytes",
+      "value": "[109, 97, 110, 100, 97, 116, 101]"
+    }
+  ],
+  "errors": [
+    {
+      "code": 6000,
+      "msg": "per_payment_cap must be greater than zero",
+      "name": "ZeroPerPaymentCap"
+    },
+    {
+      "code": 6001,
+      "msg": "per_payment_cap cannot exceed period_cap",
+      "name": "PerPaymentCapExceedsPeriodCap"
+    },
+    {
+      "code": 6002,
+      "msg": "period_seconds must be greater than zero",
+      "name": "ZeroPeriod"
+    },
+    {
+      "code": 6003,
+      "msg": "expires_at must be in the future",
+      "name": "ExpiryInPast"
+    },
+    {
+      "code": 6004,
+      "msg": "allowlist cannot be empty",
+      "name": "EmptyAllowlist"
+    },
+    {
+      "code": 6005,
+      "msg": "allowlist exceeds the maximum of 8 recipients",
+      "name": "AllowlistTooLong"
+    },
+    {
+      "code": 6006,
+      "msg": "agent cannot be the owner",
+      "name": "AgentIsOwner"
+    },
+    {
+      "code": 6007,
+      "msg": "payment amount must be greater than zero",
+      "name": "ZeroAmount"
+    },
+    {
+      "code": 6008,
+      "msg": "payment exceeds per_payment_cap",
+      "name": "CapExceeded"
+    },
+    {
+      "code": 6009,
+      "msg": "payment would exceed the cap for this period",
+      "name": "PeriodExhausted"
+    },
+    {
+      "code": 6010,
+      "msg": "recipient is not on the mandate allowlist",
+      "name": "NotAllowlisted"
+    },
+    {
+      "code": 6011,
+      "msg": "mandate has expired",
+      "name": "Expired"
+    },
+    {
+      "code": 6012,
+      "msg": "period_cap cannot be set below what this period already spent",
+      "name": "PeriodCapBelowSpent"
+    },
+    {
+      "code": 6013,
+      "msg": "recipient is already on the allowlist",
+      "name": "RecipientAlreadyAllowed"
+    },
+    {
+      "code": 6014,
+      "msg": "recipient is not on the allowlist",
+      "name": "RecipientNotAllowed"
+    }
+  ],
+  "events": [
+    {
+      "discriminator": [
+        140,
+        30,
+        209,
+        254,
+        5,
+        128,
+        147,
+        113
+      ],
+      "name": "MandateCreated"
+    },
+    {
+      "discriminator": [
+        225,
+        112,
+        112,
+        67,
+        95,
+        236,
+        245,
+        161
+      ],
+      "name": "PolicyUpdated"
+    },
+    {
+      "discriminator": [
+        223,
+        210,
+        68,
+        47,
+        151,
+        245,
+        200,
+        89
+      ],
+      "name": "RecipientAdded"
+    },
+    {
+      "discriminator": [
+        208,
+        108,
+        9,
+        150,
+        202,
+        229,
+        201,
+        179
+      ],
+      "name": "RecipientRemoved"
+    },
+    {
+      "discriminator": [
+        43,
+        51,
+        164,
+        100,
+        191,
+        244,
+        174,
+        98
+      ],
+      "name": "Spent"
+    }
+  ],
+  "instructions": [
+    {
+      "accounts": [
+        {
+          "name": "owner",
+          "relations": [
+            "mandate"
+          ],
+          "signer": true
+        },
+        {
+          "name": "agent",
+          "relations": [
+            "mandate"
+          ]
+        },
+        {
+          "name": "mandate",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  110,
+                  100,
+                  97,
+                  116,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "owner"
+              },
+              {
+                "kind": "account",
+                "path": "agent"
+              }
+            ]
+          },
+          "writable": true
+        }
+      ],
+      "args": [
+        {
+          "name": "recipient",
+          "type": "pubkey"
+        }
+      ],
+      "discriminator": [
+        207,
+        170,
+        166,
+        28,
+        210,
+        186,
+        242,
+        145
+      ],
+      "docs": [
+        "Adds one recipient to the allowlist, bounded at eight."
+      ],
+      "name": "add_recipient"
+    },
+    {
+      "accounts": [
+        {
+          "name": "owner",
+          "signer": true,
+          "writable": true
+        },
+        {
+          "name": "mandate",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  110,
+                  100,
+                  97,
+                  116,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "owner"
+              },
+              {
+                "kind": "arg",
+                "path": "agent"
+              }
+            ]
+          },
+          "writable": true
+        },
+        {
+          "address": "11111111111111111111111111111111",
+          "name": "system_program"
+        }
+      ],
+      "args": [
+        {
+          "name": "agent",
+          "type": "pubkey"
+        },
+        {
+          "name": "policy",
+          "type": {
+            "defined": {
+              "name": "MandatePolicy"
+            }
+          }
+        }
+      ],
+      "discriminator": [
+        230,
+        170,
+        158,
+        68,
+        33,
+        169,
+        16,
+        158
+      ],
+      "docs": [
+        "Creates the mandate PDA for `agent` and stores `policy` in it."
+      ],
+      "name": "create_mandate"
+    },
+    {
+      "accounts": [
+        {
+          "name": "owner",
+          "relations": [
+            "mandate"
+          ],
+          "signer": true
+        },
+        {
+          "name": "agent",
+          "relations": [
+            "mandate"
+          ]
+        },
+        {
+          "name": "mandate",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  110,
+                  100,
+                  97,
+                  116,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "owner"
+              },
+              {
+                "kind": "account",
+                "path": "agent"
+              }
+            ]
+          },
+          "writable": true
+        }
+      ],
+      "args": [
+        {
+          "name": "recipient",
+          "type": "pubkey"
+        }
+      ],
+      "discriminator": [
+        155,
+        185,
+        10,
+        53,
+        111,
+        57,
+        100,
+        149
+      ],
+      "docs": [
+        "Removes one recipient from the allowlist."
+      ],
+      "name": "remove_recipient"
+    },
+    {
+      "accounts": [
+        {
+          "name": "owner",
+          "relations": [
+            "mandate"
+          ],
+          "signer": true,
+          "writable": true
+        },
+        {
+          "name": "agent",
+          "relations": [
+            "mandate"
+          ]
+        },
+        {
+          "name": "mandate",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  110,
+                  100,
+                  97,
+                  116,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "owner"
+              },
+              {
+                "kind": "account",
+                "path": "agent"
+              }
+            ]
+          },
+          "writable": true
+        },
+        {
+          "name": "vault",
+          "writable": true
+        },
+        {
+          "name": "owner_token",
+          "writable": true
+        },
+        {
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+          "name": "token_program"
+        }
+      ],
+      "args": [],
+      "discriminator": [
+        170,
+        23,
+        31,
+        34,
+        133,
+        173,
+        93,
+        242
+      ],
+      "docs": [
+        "Returns the vault remainder to the owner and closes both accounts."
+      ],
+      "name": "revoke"
+    },
+    {
+      "accounts": [
+        {
+          "name": "agent",
+          "relations": [
+            "mandate"
+          ],
+          "signer": true
+        },
+        {
+          "name": "owner",
+          "relations": [
+            "mandate"
+          ]
+        },
+        {
+          "name": "mandate",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  110,
+                  100,
+                  97,
+                  116,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "owner"
+              },
+              {
+                "kind": "account",
+                "path": "agent"
+              }
+            ]
+          },
+          "writable": true
+        },
+        {
+          "name": "vault",
+          "writable": true
+        },
+        {
+          "name": "recipient_token",
+          "writable": true
+        },
+        {
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+          "name": "token_program"
+        }
+      ],
+      "args": [
+        {
+          "name": "amount",
+          "type": "u64"
+        }
+      ],
+      "discriminator": [
+        242,
+        205,
+        255,
+        87,
+        101,
+        217,
+        245,
+        57
+      ],
+      "docs": [
+        "Pays `amount` to an allowlisted recipient if the policy allows it."
+      ],
+      "name": "spend"
+    },
+    {
+      "accounts": [
+        {
+          "name": "owner",
+          "relations": [
+            "mandate"
+          ],
+          "signer": true
+        },
+        {
+          "name": "agent",
+          "relations": [
+            "mandate"
+          ]
+        },
+        {
+          "name": "mandate",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  110,
+                  100,
+                  97,
+                  116,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "owner"
+              },
+              {
+                "kind": "account",
+                "path": "agent"
+              }
+            ]
+          },
+          "writable": true
+        }
+      ],
+      "args": [
+        {
+          "name": "update",
+          "type": {
+            "defined": {
+              "name": "PolicyUpdate"
+            }
+          }
+        }
+      ],
+      "discriminator": [
+        212,
+        245,
+        246,
+        7,
+        163,
+        151,
+        18,
+        57
+      ],
+      "docs": [
+        "Replaces the numeric limits of an existing mandate."
+      ],
+      "name": "update_policy"
+    }
+  ],
+  "metadata": {
+    "description": "On-chain spend limits for an agent's payments",
+    "name": "mandate",
+    "spec": "0.1.0",
+    "version": "0.1.0"
+  },
+  "types": [
+    {
+      "docs": [
+        "Spending authority an owner has bound to one agent for one mint.",
+        "",
+        "The bump is not stored. It is re-derived from the seeds on every spend,",
+        "which keeps a stale bump from ever being trusted."
+      ],
+      "name": "Mandate",
+      "type": {
+        "fields": [
+          {
+            "name": "owner",
+            "type": "pubkey"
+          },
+          {
+            "name": "agent",
+            "type": "pubkey"
+          },
+          {
+            "name": "mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "per_payment_cap",
+            "type": "u64"
+          },
+          {
+            "name": "period_cap",
+            "type": "u64"
+          },
+          {
+            "name": "period_seconds",
+            "type": "i64"
+          },
+          {
+            "name": "period_start",
+            "type": "i64"
+          },
+          {
+            "name": "spent_in_period",
+            "type": "u64"
+          },
+          {
+            "name": "expires_at",
+            "type": "i64"
+          },
+          {
+            "name": "allowlist",
+            "type": {
+              "vec": "pubkey"
+            }
+          }
+        ],
+        "kind": "struct"
+      }
+    },
+    {
+      "name": "MandateCreated",
+      "type": {
+        "fields": [
+          {
+            "name": "owner",
+            "type": "pubkey"
+          },
+          {
+            "name": "agent",
+            "type": "pubkey"
+          },
+          {
+            "name": "mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "per_payment_cap",
+            "type": "u64"
+          },
+          {
+            "name": "period_cap",
+            "type": "u64"
+          },
+          {
+            "name": "period_seconds",
+            "type": "i64"
+          },
+          {
+            "name": "expires_at",
+            "type": "i64"
+          }
+        ],
+        "kind": "struct"
+      }
+    },
+    {
+      "docs": [
+        "Spending policy supplied by the owner when a mandate is created.",
+        "",
+        "Amounts are in the mint's smallest unit, so callers must apply the mint's",
+        "decimals before building a policy. `period_seconds` and `expires_at` are",
+        "Unix seconds."
+      ],
+      "name": "MandatePolicy",
+      "type": {
+        "fields": [
+          {
+            "name": "mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "per_payment_cap",
+            "type": "u64"
+          },
+          {
+            "name": "period_cap",
+            "type": "u64"
+          },
+          {
+            "name": "period_seconds",
+            "type": "i64"
+          },
+          {
+            "name": "expires_at",
+            "type": "i64"
+          },
+          {
+            "name": "allowlist",
+            "type": {
+              "vec": "pubkey"
+            }
+          }
+        ],
+        "kind": "struct"
+      }
+    },
+    {
+      "docs": [
+        "Owner-supplied replacement for the numeric limits of a live mandate.",
+        "",
+        "The allowlist is not part of it: recipients are edited one at a time by their",
+        "own instructions, so an owner cannot drop the whole list by resending a stale",
+        "copy. A struct rather than four arguments also leaves room to add a limit",
+        "without changing the instruction signature."
+      ],
+      "name": "PolicyUpdate",
+      "type": {
+        "fields": [
+          {
+            "name": "per_payment_cap",
+            "type": "u64"
+          },
+          {
+            "name": "period_cap",
+            "type": "u64"
+          },
+          {
+            "name": "period_seconds",
+            "type": "i64"
+          },
+          {
+            "name": "expires_at",
+            "type": "i64"
+          }
+        ],
+        "kind": "struct"
+      }
+    },
+    {
+      "name": "PolicyUpdated",
+      "type": {
+        "fields": [
+          {
+            "name": "owner",
+            "type": "pubkey"
+          },
+          {
+            "name": "agent",
+            "type": "pubkey"
+          },
+          {
+            "name": "per_payment_cap",
+            "type": "u64"
+          },
+          {
+            "name": "period_cap",
+            "type": "u64"
+          },
+          {
+            "name": "period_seconds",
+            "type": "i64"
+          },
+          {
+            "name": "expires_at",
+            "type": "i64"
+          }
+        ],
+        "kind": "struct"
+      }
+    },
+    {
+      "name": "RecipientAdded",
+      "type": {
+        "fields": [
+          {
+            "name": "owner",
+            "type": "pubkey"
+          },
+          {
+            "name": "agent",
+            "type": "pubkey"
+          },
+          {
+            "name": "recipient",
+            "type": "pubkey"
+          },
+          {
+            "name": "allowlist_len",
+            "type": "u8"
+          }
+        ],
+        "kind": "struct"
+      }
+    },
+    {
+      "name": "RecipientRemoved",
+      "type": {
+        "fields": [
+          {
+            "name": "owner",
+            "type": "pubkey"
+          },
+          {
+            "name": "agent",
+            "type": "pubkey"
+          },
+          {
+            "name": "recipient",
+            "type": "pubkey"
+          },
+          {
+            "name": "allowlist_len",
+            "type": "u8"
+          }
+        ],
+        "kind": "struct"
+      }
+    },
+    {
+      "name": "Spent",
+      "type": {
+        "fields": [
+          {
+            "name": "owner",
+            "type": "pubkey"
+          },
+          {
+            "name": "agent",
+            "type": "pubkey"
+          },
+          {
+            "name": "recipient",
+            "type": "pubkey"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          },
+          {
+            "name": "spent_in_period",
+            "type": "u64"
+          }
+        ],
+        "kind": "struct"
+      }
+    }
+  ]
+}

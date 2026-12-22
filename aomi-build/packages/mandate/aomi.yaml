@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../../aomi.schema.json
+package:
+  name: mandate
+  display_name: Mandate Policy Vault
+  description: "Spend from a Mandate policy vault on Solana within its allowlist, caps, and expiry."
+  version: 0.1.0
+  engine: ^2.0
+  chains: [solana]
+  tags: [payments]
+  skills:
+    - id: mandate
+      path: skills/mandate.md
+      description: "Use when paying from a Mandate vault on Solana or checking whether a payment fits its policy."
+contracts:
+  mandate:
+    addresses: { solana: "9izrkU3aCb3KxAcfzErm91GCSnyFEsqTkQHgKWb4hTYN" }
+    idl: idl/mandate.json
+calls:
+  mandate:
+    functions:
+      spend: { agent: "$wallet" }
+    titles:
+      spend: "Spend from Mandate vault"
