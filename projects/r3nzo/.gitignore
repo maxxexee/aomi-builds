@@ -1,0 +1,12 @@
+node_modules/
+mcp-server/build/
+.DS_Store
+.env
+.env.*
+!.env.example
+aomi-guard/.aomi-guest.json
+*.log
+/tmp/
+web/.DS_Store
+t3n-contract/target/
+t3n-reference/

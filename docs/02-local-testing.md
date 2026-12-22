@@ -168,13 +168,47 @@ cd off-chain && npm ci && npm test   # 5 derivation tests
 refusal, close, x402 purchase, and revoke flow. These need Aiken, the Cardano
 toolchain, and the devnet services. They were not rerun in this session.
 
-## 3. Full repo check
+## 3. R3nzo guard (Aomi integration)
+
+```bash
+cd projects/r3nzo
+npm test
+cd mcp-server && npm install && npm run build
+cd ../aomi-guard && npm install
+npm run mcp:check
+npm run test:blocked
+```
+
+Expected results (observed 2026-12-22):
+
+- Root `npm test`: 13 tests, 13 pass, 0 fail. Covers sanctions loading and
+  matching, API key auth, and rate limiting.
+- `npm run mcp:check`: lists 5 tools and returns `BLOCK` risk 85 for
+  `0x0330070FD38Ec3bB94F58FA55D40368271E9e54A` and `APPROVE` risk 0 for
+  `0x0000000000000000000000000000000000000001`.
+- `npm run test:blocked`: `PASS`, `blockedAt=preflight`, `aomiSessionId=null`.
+
+### Live Aomi demo and commit proof
+
+```bash
+cd projects/r3nzo/aomi-guard
+npm run demo          # 3 steps, needs an Aomi guest session for step 3
+npm run prove:commit  # rejects a real Aomi commit at review
+```
+
+Aomi's guest sign-in is rate-limited per IP. The guard caches the bearer in
+`.aomi-guest.json` (gitignored) and reuses it. A skip is never a pass. Override
+`AOMI_BASE_URL`, `AOMI_SENDER`, `AOMI_CHAIN_ID`, or `AOMI_AGENT` if needed.
+The full guard options are in `projects/r3nzo/aomi-guard/README.md`.
+
+## 4. Full repo check
 
 From the repo root:
 
 ```bash
 (cd projects/mandate/aomi && npm test && node demo.mjs > /dev/null)
 (cd projects/glasswing-cardano/aomi && npm test && node demo.mjs > /dev/null)
+(cd projects/r3nzo && npm test)
 ```
 
 ## Troubleshooting
@@ -186,3 +220,4 @@ From the repo root:
 | `UnsupportedRequest` | The Aomi request is not `execute_svm` | Mandate route only handles Solana payment requests |
 | `SKIPPED` in live Glasswing demo | API not reachable or hosted app offline | Start the local control server and set `GLASSWING_API_URL` |
 | Aomi live run returns HTTP 429 | Anonymous guest sign-in is rate-limited per IP | Wait, use a cached guest token, or use wallet sign-in or a project key |
+| `tsc: command not found` in R3nzo | `mcp-server` dependencies were not installed | Run `npm install` in `projects/r3nzo/mcp-server` before `npm run build` |

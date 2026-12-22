@@ -1,6 +1,6 @@
 # Aomi Builds
 
-Two policy vaults, one execution harness. Aomi turns intent into a simulated transaction. Mandate and Glasswing decide whether the money is allowed to move.
+Policy gates for Aomi agents. Aomi turns intent into a simulated transaction. Mandate and Glasswing decide whether the money is allowed to move. R3nzo decides whether the recipient is sanctioned.
 
 Built for the Aomi Labs hackathon.
 
@@ -10,6 +10,7 @@ Built for the Aomi Labs hackathon.
 | --- | --- | --- | --- |
 | [Mandate x Aomi](projects/mandate/AOMI.md) | Solana | Per-payment cap, period cap, expiry, allowlist, all on chain | Aomi `execute_svm` commits gated before signature, routed into `mandate.spend` |
 | [Glasswing x Aomi](projects/glasswing-cardano/AOMI.md) | Cardano | Per-payment cap, daily cap, allowlist in a Plutus script | MCP bridge that lets an Aomi-style agent read the vault, preflight a payment, and pay the allowlisted merchant |
+| [R3nzo x Aomi](projects/r3nzo/AOMI.md) | Ethereum / Base | 120 OFAC sanctioned addresses screened before and after the agent proposes a transaction | Stdio MCP server plus guard around Aomi commits |
 
 ## The idea
 
@@ -20,7 +21,7 @@ Aomi does not sign. It builds and simulates transactions and hands them to a wal
 This repo puts the limit where the agent cannot edit it:
 
 1. Aomi turns a sentence into a transaction and simulates it on a fork.
-2. A gate (`projects/mandate/aomi`) or a tool surface (`projects/glasswing-cardano/aomi`) reads the proposed payment before any signature.
+2. A gate (`projects/mandate/aomi`, `projects/r3nzo/aomi-guard`) or a tool surface (`projects/glasswing-cardano/aomi`) reads the proposed payment before any signature.
 3. The payment is checked against a policy that lives on chain.
 4. If it fits, the payment leaves the vault through the program's own `spend` path. If it does not, the commit is rejected with the same error name the chain would return.
 
@@ -40,9 +41,9 @@ flowchart LR
 
 - No new trust in the agent. The caps, expiry, and allowlist live in the Solana program (`mandate`) and the Aiken validator (`glasswing_policy.ak`).
 - The gate does not hold a key. It can only refuse and prepare a compliant instruction. The agent key still signs.
-- Both gates mirror the on-chain checks and use the same error codes, so a block report is readable against the program source.
+- The Mandate and Glasswing gates mirror the on-chain checks and use the same error codes, so a block report is readable against the program source.
 - Fail closed. Unknown program, missing transfer, unresolved token account, frozen vault, missing policy: all block.
-- The same pattern covers two chains and two different mechanisms: an Anchor program on Solana and a Plutus script on Cardano, joined by Aomi and MCP.
+- The same pattern covers two chains and two mechanisms: an Anchor program on Solana and a Plutus script on Cardano, joined by Aomi and MCP. R3nzo adds a third gate on EVM flows: an AML preflight and commit review around the agent.
 
 ## Repository layout
 
@@ -62,10 +63,13 @@ aomi-builds/
     glasswing-cardano/      Cardano validators, off-chain service, frontend
       aomi/                 NEW: MCP bridge package (policy, client, tools, MCP server)
       AOMI.md               what it does, how it works, how to run, proof
+    r3nzo/                  R3nzo AML compliance API, MCP server, and Aomi guard
+      aomi-guard/           guard that blocks sanctioned transfers before and after Aomi
+      AOMI.md               what it does, how it works, how to run, proof
   assets/                   diagrams and proof screenshots
 ```
 
-The original repos are unchanged. `projects/mandate` and `projects/glasswing-cardano` are copies without build output, secrets, or git history.
+The original repos are unchanged. `projects/mandate`, `projects/glasswing-cardano`, and `projects/r3nzo` are copies without build output, secrets, or git history.
 
 ## Quick start
 
@@ -84,6 +88,14 @@ npm install
 npm test
 node demo.mjs
 npm run mcp        # stdio MCP server, waits for a client
+
+# R3nzo guard: 13 unit tests, MCP check, and the blocked-transfer test
+cd ../../r3nzo
+npm test
+cd mcp-server && npm install && npm run build
+cd ../aomi-guard && npm install
+npm run mcp:check
+npm run test:blocked
 ```
 
 Full instructions, including the original Rust and Aiken test suites, are in [docs/02-local-testing.md](docs/02-local-testing.md).
@@ -128,13 +140,28 @@ glasswing_list_payments: vault,limit
 glasswing_pay_demo: no args
 ```
 
-Screenshots of the two test runs are in `assets/proof-mandate.png` and `assets/proof-glasswing.png`. The architecture diagram is `assets/architecture.svg`.
+R3nzo guard:
+
+```text
+$ npm test
+tests 13
+pass 13
+fail 0
+
+$ npm run test:blocked
+PASS: 0x0330070fd38ec3bb94f58fa55d40368271e9e54a -> BLOCK risk=85
+  flag=directly_sanctioned (OFAC Sanctioned Address)
+  blockedAt=preflight aomiSessionId=null
+```
+
+Screenshots of the Mandate and Glasswing test runs are in `assets/proof-mandate.png` and `assets/proof-glasswing.png`. The architecture diagram is `assets/architecture.svg`. R3nzo's dashboard screenshots are in `projects/r3nzo/docs/assets/`.
 
 ## What is proven and what is not
 
 Proven with commands in this repo:
 
 - Mandate gate: address extraction from Aomi `execute_svm` requests, policy mirroring, fail-closed behavior, `mandate.spend` instruction encoding, all unit tested.
+- R3nzo guard: sanctions matching and API security unit tested; MCP server and guard block a sanctioned transfer at preflight in this copy.
 - Glasswing bridge: policy mirroring, HTTP client routes, MCP tool surface and tool listing over stdio, all unit tested or smoke tested.
 
 Not yet proven:
@@ -142,6 +169,7 @@ Not yet proven:
 - A live Aomi turn routed through the Mandate gate. The adapter exists (`src/aomi-gate.mjs`) and needs a devnet mandate account, a funded agent key, and an Aomi guest session.
 - A live Glasswing payment from the bridge. The hosted Cardano app was checked on 2026-12-22 and returned "Not Connected", so live reads and `pay_demo` could not run.
 - The original Mandate Rust tests and the original Glasswing Aiken tests were not rerun in this session. Their commands are in the local testing guide.
+- R3nzo `demo` and `prove:commit` were not rerun in this copy because they need a live Aomi guest session, which is rate-limited per IP.
 
 ## Docs
 
@@ -152,3 +180,4 @@ Not yet proven:
 - [Aomi primer for this repo](docs/05-aomi-primer.md)
 - [Mandate x Aomi project page](projects/mandate/AOMI.md)
 - [Glasswing x Aomi project page](projects/glasswing-cardano/AOMI.md)
+- [R3nzo x Aomi project page](projects/r3nzo/AOMI.md)

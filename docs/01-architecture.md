@@ -22,6 +22,8 @@ intent -> Aomi (build + simulate on a fork) -> gate / tool -> on-chain policy ->
 | Mandate program | Vault PDA | Enforce caps, period, expiry, allowlist on every `spend` | Be edited by the agent |
 | Glasswing bridge (`glasswing-cardano/aomi`) | API token for the configured deployment; no user key | Read the vault, preflight, call the configured pay route | Edit the Plutus policy, spend outside the caps |
 | Glasswing vault script | Vault UTxO | Enforce per-payment cap, window cap, exact datum transition | Be bypassed by the agent |
+| R3nzo guard (`r3nzo/aomi-guard`) | R3nzo MCP client; no key | Refuse a request at preflight, reject a commit at review | Sign, broadcast, edit the sanctions list |
+| R3nzo MCP server | Local OFAC data; optional T3N key | Return APPROVE, REVIEW, or BLOCK for a wallet | Move funds, bypass the guard |
 
 ## Mandate flow (Solana)
 
@@ -87,7 +89,44 @@ exposed as MCP tools that an Aomi-compatible agent can call while Aomi still
 handles EVM or Solana work in the same turn. The policy is enforced by the
 Cardano script, not by Aomi.
 
+### R3nzo flow (Ethereum / Base)
+
+```mermaid
+sequenceDiagram
+  participant U as User
+  participant G as R3nzo guard
+  participant M as R3nzo MCP server
+  participant A as Aomi agent
+
+  U->>G: "Send 1 wei of ETH on Base to 0x..."
+  G->>M: check_wallet for every 0x address in the request
+  alt not APPROVE
+    M-->>G: BLOCK
+    G-->>U: exit 2, no Aomi session, nothing staged
+  else APPROVE
+    G->>A: run the agent
+    A-->>G: Commit (needs_signature)
+    G->>G: decode recipients (native, ERC-20 transfer / transferFrom)
+    G->>M: check_wallet again
+    alt not APPROVE
+      G->>A: reject the Commit, blockedAt: "commit"
+    else APPROVE
+      G-->>U: leave the Commit pending signature
+    end
+  end
+```
+
+An MCP error counts as a refusal. A commit whose recipient cannot be decoded
+is rejected. The guard holds no key, so it can only refuse.
+
 ## Fail-closed rules
+
+R3nzo guard:
+
+- Any verdict other than `APPROVE` at preflight: exit 2, no Aomi session.
+- Any verdict other than `APPROVE` at commit review: reject the commit.
+- MCP error: recorded as `ERROR` and treated as a block.
+- Undecodable commit recipient: rejected.
 
 Mandate gate:
 
@@ -122,3 +161,6 @@ Glasswing bridge:
 | `projects/glasswing-cardano/aomi/src/glasswing-client.mjs` | Control API client |
 | `projects/glasswing-cardano/aomi/src/tools.mjs` | Tool definitions shared by tests and MCP server |
 | `projects/glasswing-cardano/aomi/src/mcp-server.mjs` | Stdio MCP server |
+| `projects/r3nzo/aomi-guard/src/guard.mjs` | Preflight and commit/action gate around `aomi.agent.run` |
+| `projects/r3nzo/aomi-guard/src/r3nzo-mcp.mjs` | Stdio MCP client for the R3nzo MCP server |
+| `projects/r3nzo/mcp-server/src/index.ts` | R3nzo MCP server with 5 compliance tools |
