@@ -1,0 +1,19 @@
+{
+  "name": "@glasswing/aomi-bridge",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "MCP bridge that lets an Aomi-style agent read a Glasswing Cardano vault, preflight a payment against its caps, and pay the allowlisted merchant through the vault.",
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "demo": "node demo.mjs",
+    "mcp": "node src/mcp-server.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "zod": "^3.24.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

@@ -1,0 +1,16 @@
+node_modules/
+.env
+.env.*
+!.env.example
+dist/
+build/
+target/
+out/
+cache/
+broadcast/
+logs/
+*.log
+.DS_Store
+.aomi-guest.json
+.flow-mnemonic
+.data/

@@ -1,0 +1,188 @@
+# Local testing guide
+
+Everything below runs from the repo root: `/Users/mac/aomi-builds`.
+
+## Prerequisites
+
+- Node 20 or newer and npm.
+- Optional, only for the original project suites:
+  - Rust 1.89.0, Solana platform tools, and Anchor 1.2.2 (Mandate on-chain tests).
+  - Aiken and `just` (Glasswing on-chain tests).
+
+## 1. Mandate gate (Aomi integration)
+
+```bash
+cd projects/mandate/aomi
+npm install
+npm test
+node demo.mjs
+```
+
+Expected test result (observed 2026-12-22): 24 tests, 24 pass, 0 fail. The
+tests cover:
+
+- policy mirror: allowlist, expiry, zero amount, per-payment cap, period cap, period rollover (7)
+- mandate encoding: PDA, account decode roundtrip, discriminator, `spend` instruction data and account order (6)
+- gate: allow with route, cap block, allowlist block, wrong mint, native SOL, unresolved token account, unknown program, no transfer, non-SVM request, running period accounting (10)
+- decimal parsing (1)
+
+Expected demo output:
+
+```text
+Mandate x Aomi gate demo (offline)
+policy: per payment 2 USDC, per day 5 USDC, allowlist [merchant, other], expires at 1700604800
+
+[inside policy] ALLOW  route=mandate.spend (1 instruction)
+[above per-payment cap] BLOCK  CapExceeded
+  reason: payment exceeds per_payment_cap
+[unlisted recipient] BLOCK  NotAllowlisted
+  reason: recipient is not on the mandate allowlist
+```
+
+### Live mode (needs a devnet mandate and an Aomi guest session)
+
+The live adapter reads a Mandate account from devnet, runs an Aomi turn, screens
+each `execute_svm` commit, rejects blocked commits, and prints the `mandate.spend`
+route for allowed ones. The gate holds no key.
+
+```bash
+cd projects/mandate/aomi
+MANDATE_ADDRESS=<mandate PDA> \
+MANDATE_VAULT=<vault token account> \
+MANDATE_RPC_URL=https://api.devnet.solana.com \
+AOMI_SVM_ADDRESS=<agent wallet> \
+SOLANA_CLUSTER=devnet \
+node src/aomi-gate.mjs "Pay 1.5 USDC to the merchant for the report"
+```
+
+Environment variables:
+
+| Variable | Meaning |
+| --- | --- |
+| `MANDATE_ADDRESS` | Mandate PDA. Derive with `deriveMandatePda({owner, agent})`. |
+| `MANDATE_VAULT` | The mandate's associated token account for its mint. |
+| `MANDATE_RPC_URL` | Solana RPC. Defaults to devnet. |
+| `AOMI_BASE_URL` | Aomi API origin. Defaults to `https://aomi.chat`. |
+| `AOMI_AGENT` | Optional `publisher/name` target. |
+| `AOMI_SVM_ADDRESS` | Wallet address shown to Aomi as the connected SVM wallet. |
+| `SOLANA_CLUSTER` | Cluster label passed to Aomi. Defaults to `devnet`. |
+
+To create a devnet mandate first, use the original client:
+
+```bash
+cd projects/mandate/clients/devnet
+MANDATE_RPC_URL=https://api.devnet.solana.com cargo run
+```
+
+That prints the mandate address, the vault, and every instruction result. The
+keys live under `clients/devnet/target/devnet/` (gitignored).
+
+### Original Mandate on-chain suite
+
+```bash
+cd projects/mandate
+anchor build
+cargo test
+```
+
+The README in `projects/mandate/README.md` says this runs 46 tests against the
+compiled `.so` in LiteSVM. This was not rerun in this session because the build
+output (`target/`) was not copied and the Rust toolchain build takes several
+minutes.
+
+## 2. Glasswing bridge (Aomi integration)
+
+```bash
+cd projects/glasswing-cardano/aomi
+npm install
+npm test
+node demo.mjs
+```
+
+Expected test result (observed 2026-12-22): 14 tests, 14 pass, 0 fail. The
+tests cover:
+
+- policy mirror: inside caps, allowlist, per-payment cap, remaining daily cap, balance, frozen vault, missing policy, USDM parsing (8)
+- tools and client: vault status, check payment, pay demo, list payments, API error mapping, POST body (6)
+
+### MCP server smoke test
+
+The server speaks MCP over stdio and registers four tools:
+
+```text
+glasswing_vault_status: vault
+glasswing_check_payment: vault,amountUsdm,payTo
+glasswing_list_payments: vault,limit
+glasswing_pay_demo: no args
+```
+
+Start it with:
+
+```bash
+cd projects/glasswing-cardano/aomi
+GLASSWING_API_URL=http://127.0.0.1:8080 npm run mcp
+```
+
+Point any MCP client at `node src/mcp-server.mjs` with that env var. Example
+Claude Desktop entry:
+
+```json
+{
+  "mcpServers": {
+    "glasswing": {
+      "command": "node",
+      "args": ["/Users/mac/aomi-builds/projects/glasswing-cardano/aomi/src/mcp-server.mjs"],
+      "env": { "GLASSWING_API_URL": "http://127.0.0.1:8080" }
+    }
+  }
+}
+```
+
+### Live read demo
+
+```bash
+cd projects/glasswing-cardano/aomi
+GLASSWING_API_URL=http://127.0.0.1:8080 node demo.mjs --live
+```
+
+A failed read prints `SKIPPED` with the reason. A skip is never a pass.
+
+As of 2026-12-22, the known hosted Cardano URL from the Glasswing handoff
+(`https://glasswing-live.brimble.app`) returned a "Not Connected" page, and
+`https://glasswing.run` now serves the Stellar version of Glasswing. Run the
+local control server from `projects/glasswing-cardano` (its own README has the
+`just` targets and the `off-chain` control server) and point `GLASSWING_API_URL`
+at it.
+
+### Original Glasswing suites
+
+From `projects/glasswing-cardano/README.md`:
+
+```bash
+just build          # 7 validators, no Aiken warnings
+just test-on-chain  # 32 inline checks
+cd off-chain && npm ci && npm test   # 5 derivation tests
+```
+
+`just test` starts a Yaci DevKit devnet and runs the full create, spend,
+refusal, close, x402 purchase, and revoke flow. These need Aiken, the Cardano
+toolchain, and the devnet services. They were not rerun in this session.
+
+## 3. Full repo check
+
+From the repo root:
+
+```bash
+(cd projects/mandate/aomi && npm test && node demo.mjs > /dev/null)
+(cd projects/glasswing-cardano/aomi && npm test && node demo.mjs > /dev/null)
+```
+
+## Troubleshooting
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| `amount must be a bigint` | Passed a number to `evaluateSpend` | Use `parseUnits("1.5", 6)` or a bigint |
+| `UnresolvedTokenAccount` | The token account address is not a parsed SPL account on that RPC | Pass the right cluster and a real token account |
+| `UnsupportedRequest` | The Aomi request is not `execute_svm` | Mandate route only handles Solana payment requests |
+| `SKIPPED` in live Glasswing demo | API not reachable or hosted app offline | Start the local control server and set `GLASSWING_API_URL` |
+| Aomi live run returns HTTP 429 | Anonymous guest sign-in is rate-limited per IP | Wait, use a cached guest token, or use wallet sign-in or a project key |

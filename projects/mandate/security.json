@@ -1,0 +1,9 @@
+{
+  "name": "mandate",
+  "description": "On-chain spend limits for an agent's payments",
+  "project_url": "https://github.com/maxxexee/mandate",
+  "source_code": "https://github.com/maxxexee/mandate",
+  "source_release": "v0.1.0",
+  "auditors": [],
+  "version": "0.1.0"
+}

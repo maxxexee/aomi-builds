@@ -1,0 +1,19 @@
+{
+  "name": "@mandate/aomi-gate",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Aomi execution gate for Mandate: screens Aomi Solana payment commits against the on-chain mandate policy and routes allowed payments through mandate.spend.",
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "demo": "node demo.mjs",
+    "live": "node src/aomi-gate.mjs"
+  },
+  "dependencies": {
+    "@aomi-labs/client": "0.11.2",
+    "@solana/web3.js": "^1.98.4"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
