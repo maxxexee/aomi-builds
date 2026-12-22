@@ -2,7 +2,9 @@
 
 Policy gates for Aomi agents. Aomi turns intent into a simulated transaction. Mandate and Glasswing decide whether the money is allowed to move. R3nzo decides whether the recipient is sanctioned.
 
-Built for the Aomi Labs hackathon.
+Built for the Aomi Labs hackathon. Live demo: https://maxxexee.github.io/aomi-demo/
+([demo source](https://github.com/maxxexee/aomi-demo)). Submission text is in
+[docs/06-submission.md](docs/06-submission.md).
 
 ![Architecture diagram](assets/architecture.svg)
 
@@ -53,6 +55,13 @@ the Mandate program IDL on Solana, allows staging only the `spend` instruction,
 and adds a skill that checks the policy before staging. The Node gate in
 `projects/mandate/aomi` remains the commit screener in this repo.
 
+The skill is packaged in a public staging agent, `maxxexee/mandate-guard`
+(release 3, live), and embedded in the live demo page. The agent answers demo
+policy questions directly, for example "Pay 1.5 USDC to the merchant. Is it
+allowed?" returns ALLOW under the demo policy. Allowed origins are
+`https://maxxexee.github.io`, `http://localhost:5173`, and
+`http://localhost:4173`.
+
 ```bash
 cd aomi-build
 aomi build doctor   # ok
@@ -74,7 +83,10 @@ aomi-builds/
     03-other-repos.md       other repos that fit Aomi, and why
     04-hackathon.md         pitch, demo script, submission checklist
     05-aomi-primer.md       Aomi surfaces used here
+    06-submission.md        submission fields, X post draft, live demo notes
   aomi-build/               Aomi Build project (SDK 8): maxxexee/mandate package
+                            and maxxexee/mandate-guard agent
+  demo-site/                Vite page deployed to GitHub Pages (live link above)
   projects/
     mandate/                Solana program, Rust client, and the Aomi gate
       aomi/                 NEW: gate package (Node ESM, tests, demo, live adapter)
@@ -85,7 +97,7 @@ aomi-builds/
     r3nzo/                  R3nzo AML compliance API, MCP server, and Aomi guard
       aomi-guard/           guard that blocks sanctioned transfers before and after Aomi
       AOMI.md               what it does, how it works, how to run, proof
-  assets/                   diagrams and proof screenshots
+  assets/                   diagrams, proof screenshots, and demo video
 ```
 
 The original repos are unchanged. `projects/mandate`, `projects/glasswing-cardano`, and `projects/r3nzo` are copies without build output, secrets, or git history.
@@ -198,6 +210,8 @@ Proven with commands in this repo:
 - Mandate gate: address extraction from Aomi `execute_svm` requests, policy mirroring, fail-closed behavior, `mandate.spend` instruction encoding, all unit tested.
 - R3nzo guard: sanctions matching and API security unit tested; MCP server and guard block a sanctioned transfer at preflight in this copy.
 - Aomi Build: `maxxexee/mandate` 0.1.0 passed `aomi build doctor`, `aomi build test`, and `aomi build publish --promote` to staging on 2026-12-22.
+- Aomi agent: `maxxexee/mandate-guard` release 3 is live on staging. The live demo page answered the payment prompt with an ALLOW verdict under the demo policy in a browser check.
+- Live demo page: all four policy presets and the live agent chat passed `scripts/smoke-demo.mjs` against https://maxxexee.github.io/aomi-demo/.
 - Glasswing bridge: policy mirroring, HTTP client routes, MCP tool surface and tool listing over stdio, all unit tested or smoke tested.
 
 Not yet proven:
@@ -207,6 +221,7 @@ Not yet proven:
 - The original Mandate Rust tests and the original Glasswing Aiken tests were not rerun in this session. Their commands are in the local testing guide.
 - R3nzo `demo` and `prove:commit` were not rerun in this copy because they need a live Aomi guest session, which is rate-limited per IP.
 - The Aomi Build package is text-only: a skill plus the Mandate IDL and `spend` call. It has no Wasm tools and no fixtures, and it is unlisted until Aomi verifies it. Glasswing (Cardano) and R3nzo (Node MCP) are not packaged for Aomi Build.
+- The live demo policy check uses a demo mandate fixture in the browser. The live agent uses the demo policy unless given a live vault account. Neither signs or sends a payment.
 
 ## Docs
 
@@ -215,6 +230,7 @@ Not yet proven:
 - [Other repos that fit Aomi](docs/03-other-repos.md)
 - [Hackathon pitch and demo script](docs/04-hackathon.md)
 - [Aomi primer for this repo](docs/05-aomi-primer.md)
+- [Hackathon submission](docs/06-submission.md)
 - [Mandate x Aomi project page](projects/mandate/AOMI.md)
 - [Glasswing x Aomi project page](projects/glasswing-cardano/AOMI.md)
 - [R3nzo x Aomi project page](projects/r3nzo/AOMI.md)

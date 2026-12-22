@@ -2,3 +2,14 @@
 project:
   publisher: maxxexee
 packages: [packages/mandate]
+agents:
+  - name: mandate-guard
+    display_name: Mandate Guard
+    voice: agents/mandate-guard.md
+    packages: [maxxexee/mandate]
+    model_cost: person
+    audience: public
+    allowed_origins:
+      - https://maxxexee.github.io
+      - http://localhost:5173
+      - http://localhost:4173

@@ -250,6 +250,38 @@ From the repo root:
 (cd aomi-build && aomi build doctor && aomi build test)
 ```
 
+## 6. Live demo site and staging agent
+
+The live page is https://maxxexee.github.io/aomi-demo/ (public demo repo:
+https://github.com/maxxexee/aomi-demo). Source is in `demo-site/`.
+
+```bash
+cd demo-site
+npm install
+npm run build
+npm run preview  # http://localhost:4173/aomi-demo/
+DEMO_URL=http://localhost:4173/aomi-demo/ npm run smoke
+```
+
+The page checks payments with `projects/mandate/aomi/src/policy.mjs` against a
+demo mandate fixture, and embeds the staging agent `maxxexee/mandate-guard`
+(release 3, live). To republish the agent after editing its voice:
+
+```bash
+cd aomi-build
+aomi build doctor
+aomi build publish --promote
+```
+
+`npm run smoke` sends one live Aomi guest prompt. Guest sessions are rate
+limited per IP, so the chat may return a retry message. The policy check has no
+network dependency. To record the demo video (needs `ffmpeg` and Chrome):
+
+```bash
+cd demo-site
+npm run record   # writes assets/demo-mandate.mp4
+```
+
 ## Troubleshooting
 
 | Symptom | Cause | Fix |
