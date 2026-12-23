@@ -11,8 +11,7 @@ the cap checks and the exact datum transition or the transaction cannot be
 built. The off-chain service builds spends, signs with the agent key, submits
 to preprod, and serves a dashboard and x402 purchase flow.
 
-See `README.md` and `HANDOFF.md` for the full project, validators, and deployed
-addresses.
+See `README.md` for the full project, validators, and deployed addresses.
 
 ## Honest boundary: Aomi does not support Cardano
 

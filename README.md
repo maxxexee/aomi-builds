@@ -3,8 +3,7 @@
 Policy gates for Aomi agents. Aomi turns intent into a simulated transaction. Mandate and Glasswing decide whether the money is allowed to move. R3nzo decides whether the recipient is sanctioned.
 
 Built for the Aomi Labs hackathon. Live demo: https://maxxexee.github.io/aomi-demo/
-([demo source](https://github.com/maxxexee/aomi-demo)). Submission text is in
-[docs/06-submission.md](docs/06-submission.md).
+([demo source](https://github.com/maxxexee/aomi-demo)).
 
 ![Architecture diagram](assets/architecture.svg)
 
@@ -80,10 +79,7 @@ aomi-builds/
   docs/
     01-architecture.md      trust boundaries and data flow
     02-local-testing.md     how to run everything locally
-    03-other-repos.md       other repos that fit Aomi, and why
-    04-hackathon.md         pitch, demo script, submission checklist
     05-aomi-primer.md       Aomi surfaces used here
-    06-submission.md        submission fields, X post draft, live demo notes
   aomi-build/               Aomi Build project (SDK 8): maxxexee/mandate package
                             and maxxexee/mandate-guard agent
   demo-site/                Vite page deployed to GitHub Pages (live link above)
@@ -227,10 +223,7 @@ Not yet proven:
 
 - [Architecture and trust boundaries](docs/01-architecture.md)
 - [Local testing guide](docs/02-local-testing.md)
-- [Other repos that fit Aomi](docs/03-other-repos.md)
-- [Hackathon pitch and demo script](docs/04-hackathon.md)
 - [Aomi primer for this repo](docs/05-aomi-primer.md)
-- [Hackathon submission](docs/06-submission.md)
 - [Mandate x Aomi project page](projects/mandate/AOMI.md)
 - [Glasswing x Aomi project page](projects/glasswing-cardano/AOMI.md)
 - [R3nzo x Aomi project page](projects/r3nzo/AOMI.md)

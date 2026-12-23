@@ -85,7 +85,6 @@ x402 purchase and a revoke. See [Run it](#run-it).
 | [Threat model](#threat-model) | Each attacker and the check that stops it |
 | [What has been verified](#what-has-been-verified) | The flows that ran, and where |
 | [`deployments/preprod.json`](deployments/preprod.json) | The addresses above, as deployed |
-| [`HANDOFF.md`](HANDOFF.md) | State of the build, gaps first |
 
 <details>
 <summary><b>Contents</b></summary>
