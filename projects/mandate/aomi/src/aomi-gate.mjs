@@ -41,9 +41,9 @@ async function rejectItem(run, item, reason) {
   else await run.reject(item.id, reason);
 }
 
-async function handleItem({ run, item, request, mandate, vault, resolveTokenAccount, report }) {
+async function handleItem({ run, item, request, mandate, vault, now, resolveTokenAccount, report }) {
   report.commitsSeen += 1;
-  const screening = await screenRequest({ request, mandate, vault, resolveTokenAccount });
+  const screening = await screenRequest({ request, mandate, vault, now, resolveTokenAccount });
   if (screening.allowed) {
     report.pendingCommits.push(item.commit_id ?? item.id);
     report.route.push(...screening.route);
@@ -59,8 +59,8 @@ async function handleItem({ run, item, request, mandate, vault, resolveTokenAcco
   }
 }
 
-function attachHandlers({ run, report, mandate, vault, resolveTokenAccount }) {
-  const context = { run, mandate, vault, resolveTokenAccount, report };
+function attachHandlers({ run, report, mandate, vault, now, resolveTokenAccount }) {
+  const context = { run, mandate, vault, now, resolveTokenAccount, report };
   const pendingChecks = [];
 
   run.on("commit", (commit) => {
@@ -92,6 +92,21 @@ function startRun(baseUrl, prompt) {
   return run;
 }
 
+function createReport({ prompt, mandateAddress, vault }) {
+  return {
+    ok: true,
+    prompt,
+    mandateAddress,
+    vault,
+    aomiSessionId: null,
+    commitsSeen: 0,
+    rejectedCommits: [],
+    pendingCommits: [],
+    route: [],
+    errors: [],
+  };
+}
+
 async function main() {
   const prompt = process.argv.slice(2).join(" ").trim();
   const mandateAddress = process.env.MANDATE_ADDRESS;
@@ -105,19 +120,7 @@ async function main() {
   const connection = new Connection(process.env.MANDATE_RPC_URL ?? DEFAULT_RPC_URL, "confirmed");
   const mandate = await readMandate(connection, mandateAddress);
   const resolveTokenAccount = makeTokenAccountResolver(connection);
-  const report = {
-    ok: true,
-    prompt,
-    mandateAddress,
-    vault,
-    aomiSessionId: null,
-    commitsSeen: 0,
-    rejectedCommits: [],
-    pendingCommits: [],
-    route: [],
-    errors: [],
-  };
-
+  const report = createReport({ prompt, mandateAddress, vault });
   const run = startRun(process.env.AOMI_BASE_URL ?? DEFAULT_BASE_URL, prompt);
   const pendingChecks = attachHandlers({ run, report, mandate, vault, resolveTokenAccount });
 
@@ -130,7 +133,7 @@ async function main() {
     report.errors.push(String(error));
   }
 
-  console.log(`MANDATE_GATE_REPORT:${JSON.stringify(report)}`);
+  process.stdout.write(`MANDATE_GATE_REPORT:${JSON.stringify(report)}\n`);
   process.exitCode = report.rejectedCommits.length > 0 || !report.ok ? 2 : 0;
 }
 
@@ -138,4 +141,4 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   await main();
 }
 
-export { main };
+export { attachHandlers, createReport, main };

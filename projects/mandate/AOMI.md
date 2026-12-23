@@ -53,7 +53,7 @@ flowchart LR
 | `aomi/src/gate.mjs` | Screening, running-period accounting across multiple transfers, route building, fail-closed rules |
 | `aomi/src/aomi-gate.mjs` | Live adapter: reads the mandate from devnet, runs an Aomi turn, rejects blocked commits, prints the route |
 | `aomi/demo.mjs` | Offline demo with fixture mandate and synthetic Aomi requests |
-| `aomi/test/` | 24 Node tests |
+| `aomi/test/` | 30 Node tests |
 
 ### Fail closed
 
@@ -128,6 +128,12 @@ cargo test
 > @mandate/aomi-gate@0.1.0 test
 > node --test test/*.test.mjs
 
+- allows a commit and builds the spend route
+- blocks a commit and rejects it on the Aomi session
+- blocks a pending action and rejects it on the Aomi run
+- ignores commits and actions that are not waiting
+- records a reject error without adding to rejected commits
+- combines commit legs into one request
 - allows an inside-policy SPL transfer and builds the spend route
 - blocks a transfer above the per-payment cap
 - blocks a transfer to an unlisted recipient
@@ -152,8 +158,8 @@ cargo test
 - counts spend across the period
 - rolls the period over once it has elapsed
 - parses decimal amounts without floating point
-ℹ tests 24
-ℹ pass 24
+ℹ tests 30
+ℹ pass 30
 ℹ fail 0
 ```
 

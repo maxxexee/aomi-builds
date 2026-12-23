@@ -103,7 +103,7 @@ The original repos are unchanged. `projects/mandate`, `projects/glasswing-cardan
 Requires Node 20 or newer.
 
 ```bash
-# Mandate gate: 24 tests and an offline demo
+# Mandate gate: 30 tests and an offline demo
 cd projects/mandate/aomi
 npm install
 npm test
@@ -135,8 +135,8 @@ Mandate gate:
 
 ```text
 $ npm test
-tests 24
-pass 24
+tests 30
+pass 30
 fail 0
 
 $ node demo.mjs

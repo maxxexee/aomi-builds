@@ -18,12 +18,13 @@ npm test
 node demo.mjs
 ```
 
-Expected test result (observed 2026-12-22): 24 tests, 24 pass, 0 fail. The
+Expected test result (observed 2026-12-23): 30 tests, 30 pass, 0 fail. The
 tests cover:
 
 - policy mirror: allowlist, expiry, zero amount, per-payment cap, period cap, period rollover (7)
 - mandate encoding: PDA, account decode roundtrip, discriminator, `spend` instruction data and account order (6)
 - gate: allow with route, cap block, allowlist block, wrong mint, native SOL, unresolved token account, unknown program, no transfer, non-SVM request, running period accounting (10)
+- live adapter: allowed commit route, blocked commit reject, action reject, ignored states, reject error, combined legs (6)
 - decimal parsing (1)
 
 Expected demo output:
