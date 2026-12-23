@@ -49,19 +49,16 @@ fn main() -> Result<(), Box<dyn Error>> {
     println!("\nspend {PAYMENT} allowed: {signature}");
     println!("  {}", explorer(&signature, &url));
 
-    let refusal = payments::spend(&rpc, &keys, &mandate, OVER_CAP_PAYMENT)
-        .map_err(|error| error.to_string())
-        .expect_err("a payment above the per-payment cap must be refused");
-    assert!(
-        refusal.contains("CapExceeded"),
-        "expected CapExceeded, got:\n{refusal}"
-    );
-    println!("spend {OVER_CAP_PAYMENT} refused on chain: CapExceeded");
+    assert_over_cap_refused(&rpc, &keys, &mandate);
 
     let after = State::read(&rpc, &mandate, &keys)?;
     report(&before, &after);
 
     prove_owner_edits(&rpc, &keys, &mandate, &url)?;
+
+    if keep_mandate(&keys, &mandate) {
+        return Ok(());
+    }
 
     let signature = payments::revoke(&rpc, &keys, &mandate)?;
     println!("\nrevoke: {signature}");
@@ -180,6 +177,26 @@ fn verify_closed(
         "the vault remainder must reach the owner"
     );
     Ok(())
+}
+
+fn assert_over_cap_refused(rpc: &RpcClient, keys: &Keys, mandate: &Pubkey) {
+    let refusal = payments::spend(rpc, keys, mandate, OVER_CAP_PAYMENT)
+        .map_err(|error| error.to_string())
+        .expect_err("a payment above the per-payment cap must be refused");
+    assert!(
+        refusal.contains("CapExceeded"),
+        "expected CapExceeded, got:\n{refusal}"
+    );
+    println!("spend {OVER_CAP_PAYMENT} refused on chain: CapExceeded");
+}
+
+fn keep_mandate(keys: &Keys, mandate: &Pubkey) -> bool {
+    if std::env::var("MANDATE_KEEP").is_err() {
+        return false;
+    }
+    println!("\nmandate kept live at {mandate}");
+    println!("vault {}", keys.vault_account(mandate));
+    true
 }
 
 fn expires_at() -> i64 {

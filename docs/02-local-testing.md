@@ -71,11 +71,17 @@ To create a devnet mandate first, use the original client:
 
 ```bash
 cd projects/mandate/clients/devnet
-MANDATE_RPC_URL=https://api.devnet.solana.com cargo run
+MANDATE_KEEP=1 MANDATE_RPC_URL=https://api.devnet.solana.com cargo run
 ```
 
-That prints the mandate address, the vault, and every instruction result. The
-keys live under `clients/devnet/target/devnet/` (gitignored).
+That prints the mandate address, the vault, and every instruction result.
+`MANDATE_KEEP=1` stops before `revoke` so the mandate stays live for the Aomi
+adapter. The keys live under `clients/devnet/target/devnet/` (gitignored).
+Observed on 2026-12-23: a signed 1.5-token `spend` landed in tx
+`4FoCK4ZBofUux4LVxKzYhnXakiQ6cC4Jx5LTBzPriFPNrFdzc7pGjKuM6bopcTyEDY6UhrrCZN2ZH1Bub4XGEeQY`
+on devnet; 3.0 was refused with `CapExceeded`; a removed recipient was refused
+with `NotAllowlisted`. Aomi's hosted agent only prepares Solana mainnet
+transfers, so a devnet live-adapter prompt returns text and no commit.
 
 ### Original Mandate on-chain suite
 

@@ -99,11 +99,17 @@ AOMI_SVM_ADDRESS=<agent wallet> SOLANA_CLUSTER=devnet \
 node src/aomi-gate.mjs "Pay 1.5 USDC to the merchant for the report"
 ```
 
-To create a devnet mandate first:
+Aomi's hosted agent only prepares Solana mainnet transfers. A devnet prompt
+gets a plain text reply and no `execute_svm` commit, so the live adapter run
+needs either a mainnet deployment of the program or an Aomi path that accepts
+devnet.
+
+To create a devnet mandate first (set `MANDATE_KEEP=1` to stop before
+`revoke`, so the mandate and vault stay live for the adapter):
 
 ```bash
 cd projects/mandate/clients/devnet
-MANDATE_RPC_URL=https://api.devnet.solana.com cargo run
+MANDATE_KEEP=1 MANDATE_RPC_URL=https://api.devnet.solana.com cargo run
 ```
 
 To run the original on-chain suite (Rust 1.89, Anchor 1.2.2):
@@ -166,11 +172,34 @@ policy: per payment 2 USDC, per day 5 USDC, allowlist [merchant, other], expires
 
 A screenshot of this run is at `assets/proof-mandate.png`.
 
+## Live devnet run (observed 2026-12-23)
+
+`clients/devnet` with `MANDATE_KEEP=1` on `https://api.devnet.solana.com`, owner
+`5PcC2iz9XFcz28QdtBjHsgxNhqUXqrQDv1JRqSbpoSFw` and agent
+`64XRsjvG5E1yzVNnhp986c275htWXWQpLRXZ3jynDheu`:
+
+```text
+mandate  GabgbvHZ2wPCLjhRtKdVfU8WnxhCedQ8fEumuGogWZNo created for the agent
+vault    CDavxVFw2gmFLQGQJB8HvMXRAKoC9VWiaaHuJp9id77t funded with 4000000 units
+
+spend 1500000 allowed: 4FoCK4ZBofUux4LVxKzYhnXakiQ6cC4Jx5LTBzPriFPNrFdzc7pGjKuM6bopcTyEDY6UhrrCZN2ZH1Bub4XGEeQY
+spend 3000000 refused on chain: CapExceeded
+spend 500000 to the added recipient: 25ePsJhiekuZsuENdXiaqQ9F71iVZz3K5arzqwVr98anyfKKMLVHF9AAgDHt1KRzjfyVyNrgSjx7LkGsRnNRsaHK
+spend to the removed recipient refused on chain: NotAllowlisted
+mandate kept live at GabgbvHZ2wPCLjhRtKdVfU8WnxhCedQ8fEumuGogWZNo
+```
+
+The signed spend is
+[`4FoCK4ZBofUux4LVxKzYhnXakiQ6cC4Jx5LTBzPriFPNrFdzc7pGjKuM6bopcTyEDY6UhrrCZN2ZH1Bub4XGEeQY`](https://explorer.solana.com/tx/4FoCK4ZBofUux4LVxKzYhnXakiQ6cC4Jx5LTBzPriFPNrFdzc7pGjKuM6bopcTyEDY6UhrrCZN2ZH1Bub4XGEeQY?cluster=devnet).
+
 ## Limits and next steps
 
-- The live Aomi turn was not run. Guest sign-in is rate-limited per IP and no
-  devnet mandate account is recorded in the repo. The adapter is wired but
-  unproven end to end.
+- The live Aomi turn did not stage a payment. On 2026-12-23 the adapter ran
+  with a real Aomi guest session (`b20e16c7-3939-42c0-b9cd-d49a5bcaef53` on
+  aomi.chat), saw no commits, and a follow-up turn on staging replied that
+  Solana devnet is not available and only Solana mainnet is. So no
+  `execute_svm` commit arrived for screening. The on-chain half is proven on
+  devnet above; the Aomi routing needs a mainnet deployment.
 - The gate prepares `mandate.spend`; it does not sign or broadcast. A wallet
   integration that signs the route is the next step.
 - The SVM decoder covers System transfer and SPL Token `Transfer` and

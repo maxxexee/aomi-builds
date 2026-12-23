@@ -204,6 +204,7 @@ listing: unlisted
 Proven with commands in this repo:
 
 - Mandate gate: address extraction from Aomi `execute_svm` requests, policy mirroring, fail-closed behavior, `mandate.spend` instruction encoding, all unit tested.
+- Mandate devnet: `clients/devnet` ran on 2026-12-23 against the deployed program (`9izrk...hTYN`). A signed `mandate.spend` of 1.5 tokens landed in tx `4FoCK4ZBofUux4LVxKzYhnXakiQ6cC4Jx5LTBzPriFPNrFdzc7pGjKuM6bopcTyEDY6UhrrCZN2ZH1Bub4XGEeQY` on devnet, a 3.0 payment was refused on chain with `CapExceeded`, and a removed recipient was refused with `NotAllowlisted`.
 - R3nzo guard: sanctions matching and API security unit tested; MCP server and guard block a sanctioned transfer at preflight in this copy.
 - Aomi Build: `maxxexee/mandate` 0.1.0 passed `aomi build doctor`, `aomi build test`, and `aomi build publish --promote` to staging on 2026-12-22.
 - Aomi agent: `maxxexee/mandate-guard` release 3 is live on staging. The live demo page answered the payment prompt with an ALLOW verdict under the demo policy in a browser check.
@@ -212,7 +213,7 @@ Proven with commands in this repo:
 
 Not yet proven:
 
-- A live Aomi turn routed through the Mandate gate. The adapter exists (`src/aomi-gate.mjs`) and needs a devnet mandate account, a funded agent key, and an Aomi guest session.
+- A live Aomi turn that stages a payment for the Mandate gate. The adapter ran against a real Aomi guest session on 2026-12-23, but Aomi's hosted agent refused to prepare a Solana devnet transfer: it supports Solana mainnet only. The full path needs a mainnet program deployment and a funded mainnet wallet.
 - A live Glasswing payment from the bridge. The hosted Cardano app was checked on 2026-12-22 and returned "Not Connected", so live reads and `pay_demo` could not run.
 - The original Mandate Rust tests and the original Glasswing Aiken tests were not rerun in this session. Their commands are in the local testing guide.
 - R3nzo `demo` and `prove:commit` were not rerun in this copy because they need a live Aomi guest session, which is rate-limited per IP.
