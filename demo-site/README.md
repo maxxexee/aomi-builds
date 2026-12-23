@@ -34,14 +34,34 @@ The smoke test clicks each policy preset and sends one prompt to the live Aomi
 agent. It needs a working network and an Aomi guest session. Guest sessions are
 rate limited per IP, so do not run it in a tight loop.
 
-## Record a demo video
+## Record a narratable demo video
+
+The video uses real Chrome screencast frames at 30 fps, a moving cursor, a step
+caption bar, and an ElevenLabs voice track timed to the recording timeline.
+
+1. Add `ELEVENLABS_API_KEY` to the repo `.env`. Optional:
+   `ELEVENLABS_VOICE_ID` (default George) and `ELEVENLABS_MODEL_ID`.
+2. Generate the narration clips, then record the live page:
 
 ```bash
-node scripts/record-demo.mjs   # writes ../assets/demo-mandate.mp4
+cd demo-site
+npm run narrate
+npm run record   # writes ../assets/demo-mandate.mp4
 ```
 
-Requires `ffmpeg` and Google Chrome. It records the live page at 5 frames per
-second.
+The narration clips are cached by text hash in `.demo-build/audio/`, so a
+re-record does not call the API again. `npm run record` fails if the Aomi chat
+hits the guest rate limit, before it encodes the video.
+
+Dry run against the local preview without the chat:
+
+```bash
+SKIP_CHAT=1 DEMO_URL=http://localhost:4173/aomi-demo/ OUT_PATH=/tmp/demo.mp4 \
+  node scripts/record-demo.mjs
+```
+
+Requires `ffmpeg` and Google Chrome. The step captions and narration text live
+in `scripts/demo-script.mjs`.
 
 ## Deploy
 

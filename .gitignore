@@ -3,6 +3,7 @@ node_modules/
 .env.*
 !.env.example
 dist/
+.demo-build/
 build/
 target/
 out/

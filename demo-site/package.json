@@ -8,6 +8,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "smoke": "node scripts/smoke-demo.mjs",
+    "narrate": "node scripts/narrate-demo.mjs",
     "record": "node scripts/record-demo.mjs"
   },
   "dependencies": {
