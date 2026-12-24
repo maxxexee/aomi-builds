@@ -22,7 +22,7 @@ export function Hero() {
       </p>
       <div className="hero-facts">
         <span>Solana devnet</span>
-        <span>24 gate tests passing</span>
+        <span>30 gate tests passing</span>
         <span>No key in the gate</span>
       </div>
     </section>
@@ -94,6 +94,7 @@ export function Footer() {
   return (
     <footer className="footer">
       <span>Mandate x Aomi</span>
+      <a href="https://github.com/maxxexee/aomi-builds">Source on GitHub</a>
       <span>Built for the Aomi Labs hackathon</span>
     </footer>
   );

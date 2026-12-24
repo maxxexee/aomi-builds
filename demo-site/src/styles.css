@@ -423,6 +423,16 @@ select:focus-visible {
   color: var(--muted);
 }
 
+.footer a {
+  color: var(--ink);
+  text-decoration-color: var(--line);
+  text-underline-offset: 3px;
+}
+
+.footer a:hover {
+  text-decoration-color: var(--accent);
+}
+
 @media (max-width: 920px) {
   .grid {
     grid-template-columns: 1fr;
